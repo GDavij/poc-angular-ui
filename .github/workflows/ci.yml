@@ -101,7 +101,6 @@ jobs:
   lighthouse:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    continue-on-error: true
     defaults:
       run:
         working-directory: frontend
@@ -118,6 +117,7 @@ jobs:
       - name: Build production bundle
         run: npx ng build
       - name: Run Lighthouse (informational, no hard gate)
+        continue-on-error: true
         run: |
           mkdir -p lighthouse-report
           python3 -m http.server 4200 --bind 127.0.0.1 --directory dist/poc-angular-ui/browser > /tmp/http.log 2>&1 &
@@ -129,7 +129,7 @@ jobs:
             fi
             sleep 0.5
           done
-          npx --yes lighthouse http://127.0.0.1:4200/foundations \
+          npx --yes lighthouse http://127.0.0.1:4200/ \
             --output=html --output=json \
             --output-path=lighthouse-report/report \
             --chrome-flags="--headless=new --no-sandbox --disable-gpu" \
