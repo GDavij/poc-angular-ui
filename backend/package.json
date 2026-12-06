@@ -5,7 +5,8 @@
   "scripts": {
     "build": "tsc --noEmit",
     "dev": "npx tsx main.ts",
-    "test": "SQLITE_DB_PATH=:memory: tsx --test tests/*.test.ts"
+    "test": "SQLITE_DB_PATH=:memory: tsx --test tests/*.test.ts",
+    "bench": "SQLITE_DB_PATH=:memory: tsx perf/bench.ts"
   },
   "keywords": [],
   "author": "",
