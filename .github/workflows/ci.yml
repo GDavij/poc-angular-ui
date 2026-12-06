@@ -92,7 +92,10 @@ jobs:
           retention-days: 14
 
   dependency-review:
+    # Requires the repository "Dependency graph" setting; without it the API returns 403.
+    # Non-blocking until that setting is enabled; npm audit above remains the blocking gate.
     if: github.event_name == 'pull_request'
+    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
