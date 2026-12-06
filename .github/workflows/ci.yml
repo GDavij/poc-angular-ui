@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege: read-only token, no secrets, no write scopes.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Build
+        run: npx ng build
+      - name: Component tests with coverage (jsdom, includes axe checks)
+        run: npx ng test --no-watch --coverage
+      - name: Dependency audit (fails on any finding)
+        run: npm audit --audit-level=low
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Frontend unit and component tests'
+            echo 'Vitest + jsdom with axe-core. Coverage report is attached as an artifact.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  browser-a11y:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Real-browser accessibility (WCAG 2.2 AA, contrast, reflow at 320/768/1440 px, dark and light)
+        run: npx playwright test
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Browser accessibility'
+            echo 'Chromium with @axe-core/playwright: 3 pages x 3 viewports x 2 color schemes, plus a keyboard scenario.'
+            echo 'Automated checks do not replace manual screen-reader testing.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Build production bundle
+        run: npx ng build
+      - name: Run Lighthouse (informational, no hard gate)
+        continue-on-error: true
+        run: |
+          mkdir -p lighthouse-report
+          python3 -m http.server 4200 --bind 127.0.0.1 --directory dist/poc-angular-ui/browser > /tmp/http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4200/ >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.5
+          done
+          npx --yes lighthouse http://127.0.0.1:4200/ \
+            --output=html --output=json \
+            --output-path=lighthouse-report/report \
+            --chrome-flags="--headless=new --no-sandbox --disable-gpu" \
+            --quiet
+      - name: Summary
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "lighthouse-report/report.report.json";
+            const out = ["### Lighthouse (informational)", "Shared runners are noisy; scores are informational with no hard gate.", ""];
+            if (fs.existsSync(p)) {
+              const r = JSON.parse(fs.readFileSync(p, "utf8")).categories;
+              out.push("| Category | Score |", "|---|---|");
+              for (const k of ["performance", "accessibility", "best-practices", "seo"]) {
+                if (r[k]) out.push(`| ${r[k].title} | ${Math.round(r[k].score * 100)} |`);
+              }
+            } else {
+              out.push("Lighthouse report JSON was not generated.");
+            }
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join("\n") + "\n");
+          '
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lighthouse-report
+          path: frontend/lighthouse-report/**
+          if-no-files-found: warn
+          retention-days: 14

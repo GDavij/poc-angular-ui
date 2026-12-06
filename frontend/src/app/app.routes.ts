@@ -1,25 +1,9 @@
 import { Routes } from '@angular/router';
-import { AuthComponent } from './layouts/auth/auth.component';
-import { MembersComponent } from './features/members/members.component';
-import { EditComponent } from './features/members/edit/edit.component';
 
 export const routes: Routes = [
-    {
-        path: '',
-        component: AuthComponent,
-        children: [
-            {
-                path: 'members/edit/:id',
-                component: EditComponent
-            },
-            {
-                path: 'members/new',
-                component: EditComponent
-            },
-            {
-                path: 'members',
-                component: MembersComponent
-            },
-        ]
-    }
+  { path: '', pathMatch: 'full', redirectTo: 'foundations' },
+  { path: 'foundations', title: 'Foundations', loadComponent: () => import('./pages/foundations').then((m) => m.Foundations) },
+  { path: 'components', title: 'Components', loadComponent: () => import('./pages/components').then((m) => m.Components) },
+  { path: 'screens', title: 'Screens', loadComponent: () => import('./pages/screens').then((m) => m.Screens) },
+  { path: '**', redirectTo: 'foundations' },
 ];
