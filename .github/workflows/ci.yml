@@ -14,47 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - run: npm ci
-      - name: Type check
-        run: npm run build
-      - name: Tests (in-memory SQLite, offline)
-        run: npm test
-      - name: Dependency audit (fails on any finding)
-        run: npm audit --audit-level=low
-      - name: Performance report (informational, no threshold)
-        run: |
-          npm run bench
-          {
-            echo '### Backend performance (in-process, in-memory SQLite)'
-            echo 'Scenario: create-book and list-books via Fastify inject; synthetic dataset; 50 warm-up and 500 measured repetitions.'
-            echo 'Shared runners are noisy: values are informational and not gated.'
-            echo
-            cat perf-results/report.md
-          } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: backend-performance
-          path: backend/perf-results/**
-          if-no-files-found: warn
-          retention-days: 14
-
-  frontend:
+  unit:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -72,16 +32,16 @@ jobs:
       - run: npm ci
       - name: Build
         run: npx ng build
-      - name: Unit tests with coverage
+      - name: Component tests with coverage (jsdom, includes axe checks)
         run: npx ng test --no-watch --coverage
       - name: Dependency audit (fails on any finding)
         run: npm audit --audit-level=low
-      - name: Coverage summary
+      - name: Summary
         if: always()
         run: |
           {
-            echo '### Frontend coverage'
-            echo 'Unit tests run with the Angular unit-test builder (Vitest). Cypress E2E and real-browser tests are not executed in this pipeline.'
+            echo '### Frontend unit and component tests'
+            echo 'Vitest + jsdom with axe-core. Coverage report is attached as an artifact.'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
@@ -91,11 +51,43 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  browser-a11y:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Real-browser accessibility (WCAG 2.2 AA, contrast, reflow at 320/768/1440 px, dark and light)
+        run: npx playwright test
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Browser accessibility'
+            echo 'Chromium with @axe-core/playwright: 3 pages x 3 viewports x 2 color schemes, plus a keyboard scenario.'
+            echo 'Automated checks do not replace manual screen-reader testing.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/**
+          if-no-files-found: warn
+          retention-days: 14
+
   dependency-review:
-    # Requires the repository "Dependency graph" setting; without it the API returns 403.
-    # Non-blocking until that setting is enabled; npm audit above remains the blocking gate.
     if: github.event_name == 'pull_request'
-    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
