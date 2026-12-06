@@ -54,4 +54,4 @@ npm audit
 - Playwright runs axe-core (WCAG 2.0/2.1/2.2 A and AA tags) in Chromium on every page at 320, 768 and 1440 px in dark and light, checks 320 px reflow and a keyboard scenario.
 - Automated checks do not replace manual testing with screen readers; none has been done yet.
 
-CI (`.github/workflows/ci.yml`) runs build, component tests with coverage, `npm audit`, the browser job and dependency review with read-only permissions.
+CI (`.github/workflows/ci.yml`) runs build, component tests with coverage, `npm audit`, the browser accessibility job, dependency review, and an informational Lighthouse report with read-only permissions.

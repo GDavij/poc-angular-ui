@@ -97,3 +97,65 @@ jobs:
       - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Build production bundle
+        run: npx ng build
+      - name: Run Lighthouse (informational, no hard gate)
+        run: |
+          mkdir -p lighthouse-report
+          python3 -m http.server 4200 --bind 127.0.0.1 --directory dist/poc-angular-ui/browser > /tmp/http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4200/ >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.5
+          done
+          npx --yes lighthouse http://127.0.0.1:4200/foundations \
+            --output=html --output=json \
+            --output-path=lighthouse-report/report \
+            --chrome-flags="--headless=new --no-sandbox --disable-gpu" \
+            --quiet
+      - name: Summary
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "lighthouse-report/report.report.json";
+            const out = ["### Lighthouse (informational)", "Shared runners are noisy; scores are informational with no hard gate.", ""];
+            if (fs.existsSync(p)) {
+              const r = JSON.parse(fs.readFileSync(p, "utf8")).categories;
+              out.push("| Category | Score |", "|---|---|");
+              for (const k of ["performance", "accessibility", "best-practices", "seo"]) {
+                if (r[k]) out.push(`| ${r[k].title} | ${Math.round(r[k].score * 100)} |`);
+              }
+            } else {
+              out.push("Lighthouse report JSON was not generated.");
+            }
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join("\n") + "\n");
+          '
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lighthouse-report
+          path: frontend/lighthouse-report/**
+          if-no-files-found: warn
+          retention-days: 14
