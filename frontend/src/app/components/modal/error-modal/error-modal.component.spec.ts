@@ -1,3 +1,4 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ErrorModalComponent } from './error-modal.component';
@@ -8,6 +9,7 @@ describe('ErrorModalComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      providers: [{ provide: DialogRef, useValue: { close: () => {} } }, { provide: DIALOG_DATA, useValue: { message: 'Example error' } }],
       imports: [ErrorModalComponent]
     })
     .compileComponents();

@@ -14,10 +14,13 @@ describe('TreeComponent', () => {
 
     fixture = TestBed.createComponent(TreeComponent);
     component = fixture.componentInstance;
+    component.tree = { name: 'Root', nodes: [] };
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('toggles the tree when the root button is clicked', () => {
+    expect(component.isOpen).toBeFalse();
+    fixture.nativeElement.querySelector('button').click();
+    expect(component.isOpen).toBeTrue();
   });
 });
