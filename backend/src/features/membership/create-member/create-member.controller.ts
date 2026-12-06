@@ -17,6 +17,7 @@ export function createMemberController(req: FastifyRequest, res: FastifyReply) {
     name: payload.name,
     email: payload.email,
     phone: payload.phone,
+    borrowRecords: [],
   };
 
   const success = repository.save(member);

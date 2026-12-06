@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "dev": "npx tsx main.ts"
+    "build": "tsc --noEmit",
+    "dev": "npx tsx main.ts",
+    "test": "SQLITE_DB_PATH=:memory: tsx --test tests/*.test.ts"
   },
   "keywords": [],
   "author": "",
