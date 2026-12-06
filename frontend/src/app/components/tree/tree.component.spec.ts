@@ -19,8 +19,8 @@ describe('TreeComponent', () => {
   });
 
   it('toggles the tree when the root button is clicked', () => {
-    expect(component.isOpen).toBeFalse();
+    expect(component.isOpen).toBe(false);
     fixture.nativeElement.querySelector('button').click();
-    expect(component.isOpen).toBeTrue();
+    expect(component.isOpen).toBe(true);
   });
 });

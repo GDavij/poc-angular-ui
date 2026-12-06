@@ -10,14 +10,12 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "^22.3.2",
     "@angular/cdk": "^22.3.2",
     "@angular/common": "^22.3.2",
     "@angular/compiler": "^22.3.2",
     "@angular/core": "^22.3.2",
     "@angular/forms": "^22.3.2",
     "@angular/platform-browser": "^22.3.2",
-    "@angular/platform-browser-dynamic": "^22.3.2",
     "@angular/router": "^22.3.2",
     "@ng-icons/core": "^36.2.0",
     "@ng-icons/material-icons": "^36.2.0",
@@ -28,24 +26,15 @@
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.2",
-    "@types/jasmine": "~5.1.0",
     "autoprefixer": "^10.4.20",
     "cypress": "^16.5.0",
-    "jasmine-core": "~5.4.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.2.0",
-    "karma-coverage": "~2.2.0",
-    "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.1.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "typescript": "~6.0.3"
-  },
-  "overrides": {
-    "http-proxy-middleware": "^4.2.2",
-    "terser": "^5.51.4"
+    "typescript": "~6.0.3",
+    "@angular/build": "^22.3.0",
+    "vitest": "^5.1.2",
+    "jsdom": "^31.0.1"
   }
 }

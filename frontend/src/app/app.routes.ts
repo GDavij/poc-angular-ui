@@ -1,7 +1,5 @@
 import { Routes } from '@angular/router';
 import { AuthComponent } from './layouts/auth/auth.component';
-import { MembersComponent } from './features/members/members.component';
-import { EditComponent } from './features/members/edit/edit.component';
 
 export const routes: Routes = [
     {
@@ -10,15 +8,15 @@ export const routes: Routes = [
         children: [
             {
                 path: 'members/edit/:id',
-                component: EditComponent
+                loadComponent: () => import('./features/members/edit/edit.component').then(m => m.EditComponent)
             },
             {
                 path: 'members/new',
-                component: EditComponent
+                loadComponent: () => import('./features/members/edit/edit.component').then(m => m.EditComponent)
             },
             {
                 path: 'members',
-                component: MembersComponent
+                loadComponent: () => import('./features/members/members.component').then(m => m.MembersComponent)
             },
         ]
     }

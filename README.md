@@ -15,7 +15,7 @@ Proof of concept combining an Angular 22 UI design-system application with a Fas
 │   ├── init.sql                    # SQLite schema (Books, Members, BorrowRecords)
 │   └── main.ts                     # Fastify server entrypoint (port 3000)
 └── frontend/
-    ├── src/app/                    # Angular 22 components, design-system primitives, Karma specs
+    ├── src/app/                    # Angular 22 components, design-system primitives, Vitest specs
     ├── cypress/                    # Cypress E2E configuration
     └── tailwind.config.js          # Tailwind CSS configuration
 ```
@@ -47,15 +47,11 @@ npx ng build
 npm start
 ```
 
-### Frontend Unit Tests (Karma / Jasmine)
+### Frontend Unit Tests (Vitest)
 
 ```bash
 cd frontend
-npx ng test --watch=false --browsers=ChromeHeadless
+npm test -- --watch=false
 ```
 
-> **Note:** Running Karma unit tests requires a local Chrome/Chromium headless binary (`CHROME_BIN`).
-
-## Dependency audit
-
-The frontend development toolchain currently reports the moderate advisory [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) for `glob` 7.2.3. It is pulled in by `karma` directly and through `rimraf` 3; Angular's Karma builder and reporters inherit the finding. The advisory concerns absolute ignore patterns when the root or working directory contains braces. A compatible fixed release in the `glob` 7 line is not available in the current advisory data; forcing `glob` 15 would change its API. This affects the development test toolchain, not the production dependency tree. Recheck with `npm audit` after upstream updates.
+Tests use a simulated DOM and do not require a browser.
